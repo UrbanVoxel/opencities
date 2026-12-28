@@ -7,6 +7,7 @@ import subprocess
 
 import numpy as np
 import shapely as sh
+from budget import allocate, MAX_ROWS
 
 BASE = "94331d434a0a5775cc80c91a9082a4e25c17b0b5"
 CITY = Path("places/tr/bursa")
@@ -95,6 +96,29 @@ def part(row, group, mapped=None, fixed=False):
     return [top, 0, kind, pitch, turn, 0, wall, roof, group, key, *ring]
 
 
+def clear_blocks(blocks, base, roads, wet):
+    """A grouped footprint can span a street even if its houses did not."""
+    ok = sh.is_valid(blocks)
+    crossing, _ = sh.STRtree(roads).query(blocks, predicate="intersects")
+    ok[crossing] = False
+    for occupied in (base, wet):
+        indices = np.flatnonzero(ok)
+        i, _, _ = overlaps(blocks[indices], occupied)
+        ok[indices[i]] = False
+    # If two proxy rows overlap, prefer the larger one. Skip self-pairs.
+    indices = np.flatnonzero(ok)
+    candidates = blocks[indices]
+    i, j, _ = overlaps(candidates, candidates)
+    neighbors = [[] for _ in candidates]
+    for x, y in zip(i, j):
+        if x != y:
+            neighbors[x].append(y)
+    for n in np.argsort(-sh.area(candidates), kind="stable"):
+        if ok[indices[n]]:
+            ok[indices[neighbors[n]]] = False
+    return np.flatnonzero(ok)
+
+
 def main():
     scene, place, facts, sites = [
         json.loads(original(f + ".json")) for f in ("scene", "place", "facts", "sites")
@@ -168,17 +192,25 @@ def main():
     report["roads"] = int(sum(unsafe))
     eligible = eligible[~unsafe[eligible]]
     chosen = sorted(winners(mesh, a, eligible))
-    report["trimmed"] = len(trimmed.intersection(chosen))
-    report.update(duplicates=len(eligible) - len(chosen), added=len(chosen))
-    # Overture blocks are a fallback. Keep all that don't occupy the same lot.
-    blocks = sh.make_valid([polygon(b[2:]) for b in old[cutoff:]])
-    i, j, v = overlaps(blocks, a[chosen])
-    removed = {
-        int(k) + cutoff
-        for k in i[
-            v > np.minimum(1.0, 0.02 * np.minimum(sh.area(blocks)[i], area[chosen][j]))
-        ]
-    }
+    report.update(duplicates=len(eligible) - len(chosen))
+    blocks = np.array([polygon(b[2:]) for b in old[cutoff:]])
+    clear = clear_blocks(blocks, base, roads, wet)
+    i, j, _ = overlaps(blocks[clear], a[chosen])
+    chosen, retained, stats = allocate(
+        scene,
+        place,
+        sites,
+        json.loads(original("road-facts.json")),
+        mesh,
+        chosen,
+        a,
+        blocks[clear],
+        i,
+        j,
+    )
+    retained = set(clear[list(retained)])
+    report.update(stats, trimmed=len(trimmed.intersection(chosen)), added=len(chosen))
+    removed = {k + cutoff for k in range(len(blocks)) if k not in retained}
     scene["gone"] = sorted(removed | set(matched))
     scene["buildings"] = [b for k, b in enumerate(old[:cutoff]) if k not in matched]
     # The renderer compares original, pre-removal facade numbers to joinedFrom.
@@ -204,7 +236,9 @@ def main():
         distinct_roof_colors=len({p[7] for p in new if p[7]}),
         fallback=len(blocks) - len(removed),
         removed_blocks=len(removed),
-        removed_m2=round(sh.area(blocks)[sorted(k - cutoff for k in removed)].sum()),
+        removed_m2=round(
+            sh.area(sh.make_valid(blocks))[sorted(k - cutoff for k in removed)].sum()
+        ),
         added_m2=round(area[chosen].sum()),
     )
     trees = np.frombuffer(original("trees.bin"), dtype="<i2").reshape(-1, 3)
@@ -222,6 +256,12 @@ def main():
     )
     counts["drawn"] += len(chosen)
     counts["guessed"] += len(chosen)
+    report["drawn_with_blocks"] = counts["drawn"] + counts["blocks"]
+    report["all_rows"] = sum(
+        len(scene[key]) for key in ("buildings", "parts", "models", "stadiums")
+    ) + len(sites["sites"])
+    if not report["drawn_with_blocks"] <= report["all_rows"] <= MAX_ROWS:
+        raise ValueError("City exceeds its building budget")
     # The original number of individual houses across all grouped blocks no
     # longer applies. The scene has no per-block record of that number.
     del counts["joined"]
@@ -270,7 +310,16 @@ def main():
         old_data = (CITY / name).read_bytes()
         if name.endswith(".json"):
             old_data = old_data.replace(b"\r\n", b"\n")
-        if old_data not in (original(name), data):
+        if old_data not in (
+            original(name),
+            data,
+        ) and old_data != subprocess.check_output(
+            [
+                "git",
+                "show",
+                f"676e605d22dfed23b97f4b488f38207b7eed3cba:{CITY.as_posix()}/{name}",
+            ]
+        ):
             raise ValueError(
                 f"{name} has changed since the pinned build. Review it before replacing it."
             )

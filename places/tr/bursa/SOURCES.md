@@ -12,6 +12,8 @@ The [Bursa 3D archive](https://github.com/UrbanVoxel/opencities/tree/1764920c7b2
 
 The converter aligns these meshes to Bursa, simplifies the outlines, trims small road conflicts and estimates one native roof profile and two dominant colors per building. Heights describe the model. A matched OpenStreetMap footprint retains its identity and any height in the city's facts. The remaining Overture blocks can represent several houses. Their dimensions are estimates.
 
+This version selects individual buildings and grouped outlines within a fixed building budget. It prioritizes the five tour stops, Fatih Sultan Mehmet Bulvarı and the area around Prestij Park in Odunluk. It does not show every building in the archive. See the [selection method](../../../tools/bursa/README.md).
+
 ## Ulu Cami and Koza Han
 
 [Bursa 3D models, tile 38](https://github.com/UrbanVoxel/opencities/blob/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/edges/models/38.glb) © UrbanVoxel. The original mesh geometry and vertex colors are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the [archive notice](https://github.com/UrbanVoxel/opencities/blob/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/LICENSE.md). Underlying map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Overture Maps Foundation and contributors](https://docs.overturemaps.org/attribution/), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) where applicable.

@@ -6,11 +6,73 @@ import unittest
 import numpy as np
 import shapely as sh
 
-from build import CITY, CACHE, original, part, polygon, trim_curbs, winners
+from build import (
+    CITY,
+    CACHE,
+    clear_blocks,
+    original,
+    part,
+    polygon,
+    trim_curbs,
+    winners,
+)
 from extract import pigment, roof_type, walls
+from budget import MAX_ROWS, choose, focus
 
 
 class ConverterTest(unittest.TestCase):
+    def test_blocks_cannot_hide_an_existing_building_or_cross_a_road(self):
+        blocks = np.array(
+            [
+                sh.box(0, 0, 10, 10),
+                sh.box(10, 0, 20, 10),
+                sh.box(20, 0, 30, 10),
+                sh.box(25, 5, 32, 12),
+                sh.box(50, 0, 60, 10),
+            ]
+        )
+        base = np.array([sh.box(1, 2, 3, 4)])
+        roads = np.array([sh.LineString([(15, -5), (15, 15)])])
+        wet = np.array([sh.box(52, 0, 53, 10)])
+        self.assertEqual(list(clear_blocks(blocks, base, roads, wet)), [2])
+
+    def test_budget_compares_a_block_to_all_its_houses(self):
+        edges = np.array([0, 1]), np.array([0, 0])
+        a, b = choose([7, 7], [10], *edges, 2)
+        self.assertEqual((list(a), list(b)), ([0, 1], []))
+        a, b = choose([7, 7], [10], *edges, 1)
+        self.assertEqual((list(a), list(b)), ([], [0]))
+        a, b = choose([2, 2, 2], [], np.array([], int), np.array([], int), 2)
+        self.assertEqual((list(a), list(b)), ([0, 1], []))
+
+    def test_total_includes_every_block_and_extra_section(self):
+        place = json.loads((CITY / "place.json").read_bytes())
+        scene = json.loads((CITY / "scene.json").read_bytes())
+        sites = json.loads((CITY / "sites.json").read_bytes())
+        total = sum(
+            len(scene[k]) for k in ("buildings", "parts", "models", "stadiums")
+        ) + len(sites["sites"])
+        ids = (
+            [b[0] for b in scene["buildings"]]
+            + [p[9] for p in scene["parts"]]
+            + [m["id"] for m in scene["models"]]
+        )
+        self.assertLessEqual(total, MAX_ROWS)
+        self.assertLess(total, 44200)
+        self.assertTrue(all(ids))
+        self.assertEqual(
+            len(set(ids)) + len(scene["stadiums"]),
+            place["counts"]["drawn"] + place["counts"]["blocks"],
+        )
+        self.assertEqual(
+            len([k for k in ids if k.startswith("o")]), place["counts"]["blocks"]
+        )
+        self.assertEqual(len(scene["parts"]), place["counts"]["sections"])
+        self.assertTrue({p["id"] for p in place["landmarks"]}.issubset(ids))
+        self.assertEqual(
+            len((CITY / "trees.bin").read_bytes()), 6 * place["counts"]["trees"]
+        )
+
     def test_color_vote_uses_area_and_converts_linear_rgb(self):
         self.assertEqual(
             pigment([[0, 0, 0], [128, 0, 255], [0, 0, 0]], [1, 3, 1]), "#bc00ff"
@@ -69,8 +131,39 @@ class ConverterTest(unittest.TestCase):
         self.assertEqual(scene["models"], base["models"])
         self.assertEqual(scene["parts"][: len(base["parts"])], base["parts"])
         parts = scene["parts"][len(base["parts"]) :]
-        self.assertGreater(len(parts), 70000)
+        self.assertGreater(len(parts), 30000)
+        self.assertGreater(sum(bool(p[2]) for p in parts), 15000)
         self.assertEqual(len({p[9] for p in parts}), len(parts))
+        native = [p for p in parts if p[9].startswith("m")]
+        polys = np.array([polygon(p[10:]) for p in native])
+        blocks = np.array(
+            [polygon(b[2:]) for b in scene["buildings"] if b[0].startswith("o")]
+        )
+        roads = sh.STRtree(
+            [
+                sh.LineString(np.asarray(r[1:]).reshape(-1, 2) / 2)
+                for r in scene["roads"]
+            ]
+        )
+        self.assertEqual(
+            roads.query(np.r_[blocks, polys], predicate="intersects").size, 0
+        )
+        stats = json.loads((CACHE / "results.json").read_bytes())
+        self.assertEqual(sum(p[0] >= 30 for p in native), stats["tall_available"])
+        centers = sh.centroid(polys)
+        self.assertEqual(
+            len(np.unique(np.floor(sh.get_coordinates(centers) / 150), axis=0)),
+            stats["cells_150m"],
+        )
+        for label, (feature, radius) in focus(
+            base,
+            json.loads(original("place.json")),
+            json.loads(original("road-facts.json")),
+        ).items():
+            self.assertEqual(
+                int((sh.distance(centers, feature) <= radius).sum()),
+                stats["focus"][label],
+            )
         for p in parts:
             if not p[9].startswith("m"):
                 continue
