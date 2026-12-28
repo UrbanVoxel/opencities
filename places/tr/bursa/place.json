@@ -106,16 +106,15 @@
   "private": ["w1551692391"],
   "counts": {
     "mapped": 15199,
-    "drawn": 15199,
+    "drawn": 82460,
     "recorded": 869,
     "floors": 455,
-    "guessed": 13875,
-    "sections": 458,
+    "guessed": 81136,
+    "sections": 73035,
     "bridges": 514,
-    "trees": 50862,
-    "mappedTrees": 572,
-    "joined": 39717,
-    "blocks": 24938
+    "trees": 50821,
+    "mappedTrees": 571,
+    "blocks": 4925
   },
   "relief": 1225,
   "built": "2026-12-28",
@@ -150,6 +149,12 @@
       "license": "CC-BY-4.0",
       "url": "https://github.com/UrbanVoxel/opencities/blob/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/edges/models/43.glb",
       "used": "Yeşil Türbe mesh and vertex colors"
+    },
+    {
+      "name": "UrbanVoxel",
+      "license": "CC-BY-4.0",
+      "url": "https://github.com/UrbanVoxel/opencities/tree/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14",
+      "used": "Building outlines, model heights, roof shapes and vertex colors"
     }
   ]
 }

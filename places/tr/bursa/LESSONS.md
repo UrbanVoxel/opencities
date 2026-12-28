@@ -2,6 +2,12 @@
 
 The ordinary city covers the central districts. The opening view faces Ulu Cami, with Koza Han to the east. Keep the four rows of five domes aligned to the hall, whose footprint is rotated relative to north. The courtyard mosque inside Koza Han has its own map ID. The two stops are close enough that a visitor can reach both on the same approach.
 
+## Converting the local model
+
+This branch uses the Overture build at `94331d434a0a5775cc80c91a9082a4e25c17b0b5` as its input. Run the [converter](../../../tools/bursa/README.md) from the repository root. Rebuilding from OSM alone would omit the model sections. When updating the baseline, review changes to the center, projection, protected IDs, grouped houses and construction sites first.
+
+Look north from Yeşil Türbe, then try `m001007129290` near FSM Boulevard and `m192009157380` in Odunluk. Check a roof and a wall from above and on foot. On an incline the viewer extends the foundation, so compare heights from the footing rather than sea level. Check Koza Han Mescidi in the courtyard separately.
+
 ## Houses
 
 Rebuild with `npm run new -- "Bursa, Turkey" --at "40.191,29.044" --reach 6200 --extract bursa.osm.pbf` using the local Geofabrik extract. The city recipe fills gaps in OpenStreetMap with Overture outlines. The December 2026 release added 39,717 outlines, drawn as 24,938 blocks. Look north from Yeşil Türbe to compare the streets on both sides of the main road.
