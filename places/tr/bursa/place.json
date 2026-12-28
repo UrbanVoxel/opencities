@@ -140,7 +140,7 @@
     {
       "name": "UrbanVoxel",
       "license": "CC-BY-4.0",
-      "url": "https://github.com/UrbanVoxel/opencities/tree/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14",
+      "url": "https://github.com/UrbanVoxel/opencities/blob/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/edges/models/38.glb",
       "used": "All 435 Bursa tiles, reprojected for the map, and a reduced terrain overview"
     },
     {

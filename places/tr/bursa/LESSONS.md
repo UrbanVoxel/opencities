@@ -2,7 +2,7 @@
 
 The ordinary city covers the central districts. The opening view faces Ulu Cami, with Koza Han to the east. Keep the four rows of five domes aligned to the hall, whose footprint is rotated relative to north. The courtyard mosque inside Koza Han has its own map ID. The two stops are close enough that a visitor can reach both on the same approach.
 
-The tiles have no building IDs. In the first primitive of [tile 38](https://github.com/UrbanVoxel/opencities/blob/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/edges/models/38.glb), these are the zero-based triangle ranges, excluding the end of each range.
+The tile has no building IDs. In the first primitive of the linked tile 38, these are the zero-based triangle ranges, excluding the end of each range.
 
 | Model | Ranges |
 | --- | --- |
@@ -10,7 +10,7 @@ The tiles have no building IDs. In the first primitive of [tile 38](https://gith
 | Koza Han | 99364–108698, 121496–122826, 124709–129709, 130909–131055 |
 | Koza Han Mescidi | 108698–110286, 122826–122950, 129709–130909 |
 
-Keep the inn's courtyard clear so a tap inside can find the mosque.
+The old sections would cover the new models. Keep the inn hollow so a tap in the courtyard can find the mosque. Check the downhill doors from the north when fitting the base to the map's terrain.
 
 ## Full model preview
 

@@ -967,7 +967,7 @@
 "w1578482628":{"name":"Vefikiye Cami","use":"place_of_worship"},
 "w1590125899":{"name":"Çocuk Kütüphanesi","use":"library"},
 "w1595538499":{"name":"Bizim Market"},
-"r1018973":{"name":"Koza Han","height":7.4,"wikidata":"Q6055245"},
+"r1018973":{"name":"Koza Han","wikidata":"Q6055245"},
 "r2368801":{"name":"Fidan Han","use":"attraction"},
 "r3392362":{"name":"Emir Han","use":"attraction"},
 "r3410486":{"name":"Ahmet Vefik Paşa Devlet Tiyatrosu","use":"theatre","wikidata":"Q20474573"},
