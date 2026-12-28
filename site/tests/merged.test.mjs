@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { after, beforeEach, test } from "node:test";
 import { build } from "esbuild";
 import { filesOf, isGood, keep, listToSave, readMerged, SAVED } from "../src/lib/merged.ts";
@@ -66,7 +67,7 @@ mkdirSync(data, { recursive: true });
 const write = (file, value) => writeFileSync(join(data, file), JSON.stringify(value));
 write("index.json", []); write("credits.json", []); write("works.json", {});
 await build({ entryPoints: [join(import.meta.dirname, "../src/lib/contributors.ts")], bundle: true, platform: "node", format: "esm", outfile: join(home, "contributors.mjs"), logLevel: "error" });
-const { findCertificate, contributors, generalOf } = await import(join(home, "contributors.mjs"));
+const { findCertificate, contributors, generalOf } = await import(pathToFileURL(join(home, "contributors.mjs")).href);
 process.chdir(home);
 let asked = [];
 /** Everything outside, where `answer` says what GitHub sends for a path. */

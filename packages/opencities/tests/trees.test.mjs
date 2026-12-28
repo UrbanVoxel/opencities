@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import sharp from "sharp";
 import * as THREE from "three";
@@ -266,7 +267,7 @@ test("leafy trees stay under the triangle budget even in a grove of the heaviest
   }
 });
 
-const drive = (name) => new URL(`../../../site/public/drive/${name}.webp`, import.meta.url).pathname;
+const drive = (name) => fileURLToPath(new URL(`../../../site/public/drive/${name}.webp`, import.meta.url));
 
 test("the two sizes of the tree pictures fit the download and graphics budgets, including mipmaps", async () => {
   let bytes = 0;

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import * as THREE from "three";
 import { addSigns, cornersFrom, english, plated, restyle, signStyle } from "../src/builder/signs.mjs";
@@ -156,7 +157,7 @@ test("a park stops before asking the map service", async () => {
   const folder = new URL("../../../places/us/yosemite/", import.meta.url);
   assert.equal(signStyle(JSON.parse(readFileSync(new URL("place.json", folder)))), undefined);
   const messages = [];
-  await addSigns(folder.pathname, (s) => messages.push(s));
+  await addSigns(fileURLToPath(folder), (s) => messages.push(s));
   assert.match(messages[0], /No street signs for parks/);
 });
 
@@ -177,7 +178,7 @@ test("cities with street plates use road facts instead of a second set of signs"
     }
     for (const building of [true, false]) {
       const messages = [];
-      await addSigns(folder.pathname, (s) => messages.push(s), building);
+      await addSigns(fileURLToPath(folder), (s) => messages.push(s), building);
       assert.match(messages[0], /road-facts\.json/);
     }
     assert.equal(existsSync(new URL("signs.json", folder)), false);

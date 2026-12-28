@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { project } from "../src/builder/geo.mjs";
 import { elevationOf } from "../src/builder/elevation.mjs";
@@ -8,7 +9,7 @@ import { tileOf } from "../src/engine/grid.ts";
 import { zeroOf } from "../src/engine/sea.mjs";
 import { cut } from "../src/engine/squares.ts";
 
-const root = new URL("../../../places/", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../../../places/", import.meta.url));
 const read = (id, file) => JSON.parse(readFileSync(`${root}${id}/${file}`, "utf8"));
 /** A small building on a map, given by its spot on Earth. */
 const house = (center, [lat, lon], id) => { const [x, y] = project(center).to({ lat, lon }); return [id, 20, x - 10, y - 10, x + 10, y - 10, x + 10, y + 10, x - 10, y + 10]; };

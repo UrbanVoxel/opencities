@@ -29,7 +29,7 @@ test("scenery keeps every tree and pads aerial tiles with the real neighboring p
     }
     assert.deepEqual(trees.sort(), rows(treeSource).sort());
     assert.deepEqual(manifest.photos, [2, 2, 2]);
-    const { data, info } = await sharp(join(path, "photo_0_0_0.webp")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    const { data, info } = await sharp(await readFile(join(path, "photo_0_0_0.webp"))).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     assert.deepEqual([info.width, info.height], [260, 260]);
     const pixel = (x) => data.subarray((130 * info.width + x) * 3, (130 * info.width + x) * 3 + 3);
     assert.ok(pixel(128)[0] > pixel(128)[1]);

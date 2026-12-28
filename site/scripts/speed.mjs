@@ -29,7 +29,9 @@ function newShaders(n) {
     return old.call(this, shader, next);
   };
 }
-const browser = await chromium.launch({ channel: process.env.CHANNEL, args: [...(process.env.SIZES ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"] : ["--use-angle=metal", "--enable-gpu"]), "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
+// Metal is macOS-only. Let Chrome select its native graphics backend on other platforms.
+const gpu = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu"] : ["--enable-gpu"];
+const browser = await chromium.launch({ channel: process.env.CHANNEL, args: [...(process.env.SIZES ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"] : gpu), "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
 for (const place of process.argv.slice(2)) {
   const context = await browser.newContext(desktop ? { viewport: { width: 1200, height: 750 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage(), wire = await context.newCDPSession(page), names = new Map();

@@ -11,6 +11,8 @@ import { groundIn, wanted } from "../../packages/opencities/src/engine/world.ts"
 import { ACROSS, boxOf, CELLS, FULL, keyOf, SIMPLE, UNITS } from "../../packages/opencities/src/engine/world-format.mjs";
 import { headOf, heights, makeTiles, shares } from "../scripts/tiles.mjs";
 
+// libvips can otherwise keep the temporary WebP files open through teardown on Windows.
+sharp.cache(false);
 const work = mkdtempSync(join(tmpdir(), "opencities-world-")), M = 111320;
 after(() => rmSync(work, { recursive: true, force: true }));
 const json = (f) => JSON.parse(readFileSync(f, "utf8"));
