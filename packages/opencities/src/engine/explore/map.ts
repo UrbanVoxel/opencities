@@ -22,7 +22,7 @@ const shape = (flat: number[], width = 0, step = 2): Shape => {
 };
 
 /** A flat map of the same city that follows someone around. A click on it takes them there. */
-export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Solid[] | (() => Solid[]), nameOf: (id: string) => { name?: string; known: boolean }, reach: number, person: Person, /** Cities someone can go on to. */ next: Next[] = []) {
+export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Solid[] | (() => Solid[]), nameOf: (id: string) => { name?: string; known: boolean }, reach: number, person: Person, /** Cities someone can go on to. */ next: Next[] = [], background?: (pen: CanvasRenderingContext2D) => void) {
   const all = (list?: number[][]) => (list ?? []).map((l) => shape(l));
   const land = data.land.length && !data.inland ? all(data.land) : null, areas: [Shape[], string][] = [[all(data.green), INK.green], [all(data.sand), INK.sand], [all(data.water), INK.sea], [all(data.islands), INK.green], [all(sandOnIslands(data.sand, data.islands)), INK.sand], [all(data.piers), INK.land]];
   const roads = [...data.roads.map(([w, ...l]) => shape(l, w)), ...(data.decks ?? []).filter(([w]) => w >= 4).map(([w, ...l]) => shape(l, w, 3))].sort((a, b) => a.width - b.width);
@@ -54,6 +54,7 @@ export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Sol
     const fill = (list: Shape[], color: string) => { pen.fillStyle = color; for (const s of list) if (seen(s)) { pen.beginPath(); trace(s); pen.closePath(); pen.fill(); } };
     pen.fillStyle = land ? INK.sea : INK.land;
     pen.fillRect(x0, y0, x1 - x0, y1 - y0);
+    background?.(pen);
     if (land) fill(land, INK.land);
     for (const [list, color] of areas) fill(list, color);
     // Far out, only the larger streets are drawn.

@@ -87,6 +87,12 @@
     29.044
   ],
   "reach": 6200,
+  "mesh": "bursa",
+  "walk": {
+    "at": [40.184272, 29.063409],
+    "facing": 43,
+    "rise": -0.09
+  },
   "population": 3238618,
   "populationSource": "https://www.openstreetmap.org/node/289534897",
   "qualifies": "Bursa has about 3,238,618 people.",
@@ -130,6 +136,18 @@
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
       "used": "Ground heights"
+    },
+    {
+      "name": "UrbanVoxel",
+      "license": "CC-BY-4.0",
+      "url": "https://github.com/UrbanVoxel/opencities/tree/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14",
+      "used": "All 435 Bursa tiles, reprojected for the map, and a reduced terrain overview"
+    },
+    {
+      "name": "Overture Maps Foundation and contributors",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Map data in the Bursa model"
     }
   ]
 }

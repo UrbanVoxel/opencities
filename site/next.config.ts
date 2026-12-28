@@ -52,7 +52,13 @@ const config: NextConfig = {
   // Addresses from before December 2026, which began with a country, and contributors who changed their GitHub username. Links people already shared still work.
   redirects: async () => [...MOVED.map(([source, destination]) => ({ source, destination, permanent: true })), ...Object.entries(RENAMED).flatMap(([was, now]) => [["/contributors/", "/:rest*"], ["/certificates/", ".jpg"], ["/certificates/", "/:rest*"]].map(([page, rest]) => ({ source: `${page}${was}${rest}`, destination: `${page}${now}${rest}`, permanent: true })))],
   // The music and avatars are kept outside the repository, because their licenses don't let others reuse them.
-  rewrites: async () => ["/music/:path*", "/avatars/:path*"].map((source) => ({ source, destination: `https://3aab9avraqevzutu.public.blob.vercel-storage.com${source}` })),
+  rewrites: async () => [
+    ...["/music/:path*", "/avatars/:path*"].map((source) => ({ source, destination: `https://3aab9avraqevzutu.public.blob.vercel-storage.com${source}` })),
+    ...["edges/models", "Models", "roads/models"].map(dir => ({
+      source: `/bursa/source/${dir}/:tile([0-9]{1,3}).glb`,
+      destination: `https://raw.githubusercontent.com/UrbanVoxel/opencities/1764920c7b2f7f207fdeeaaafd5efc84ebd3de14/${dir}/:tile.glb`,
+    })),
+  ],
   turbopack: { root: join(import.meta.dirname, ".."), rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
 };
 

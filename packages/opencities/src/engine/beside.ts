@@ -12,6 +12,7 @@ import { prepare } from "./prepare.ts";
 // Only the active map has a traveler. Unlike scenery there is no second
 // copy to draw past the border while the next map is still opening.
 const traveling = new WeakSet<THREE.Object3D>();
+export const isTraveler = (part: THREE.Object3D) => traveling.has(part);
 export function addTraveler(scene: THREE.Scene, ...parts: THREE.Object3D[]) {
   for (const part of parts) part.traverse((o) => traveling.add(o));
   scene.add(...parts);
