@@ -7,7 +7,8 @@ import subprocess
 
 import numpy as np
 import shapely as sh
-from budget import allocate, MAX_ROWS
+from budget import allocate, MAX_DRAWN
+from grouping import grouped_row
 
 BASE = "94331d434a0a5775cc80c91a9082a4e25c17b0b5"
 CITY = Path("places/tr/bursa")
@@ -196,7 +197,7 @@ def main():
     blocks = np.array([polygon(b[2:]) for b in old[cutoff:]])
     clear = clear_blocks(blocks, base, roads, wet)
     i, j, _ = overlaps(blocks[clear], a[chosen])
-    chosen, retained, stats = allocate(
+    chosen, retained, groups, stats = allocate(
         scene,
         place,
         sites,
@@ -207,6 +208,8 @@ def main():
         blocks[clear],
         i,
         j,
+        np.r_[base, wet, sh.buffer(roads, 0.02)],
+        road,
     )
     retained = set(clear[list(retained)])
     report.update(stats, trimmed=len(trimmed.intersection(chosen)), added=len(chosen))
@@ -241,17 +244,25 @@ def main():
         ),
         added_m2=round(area[chosen].sum()),
     )
+    members = {}
+    for hull, ids in groups:
+        row = grouped_row(mesh, ids, hull)
+        members[row[0]] = [mesh[k][0] for k in ids]
+        scene["parts"].append(part(row, 200000 + len(new) + len(members) - 1))
+    if len(members) != len(groups):
+        raise ValueError("Duplicate grouped model ID")
+    (CACHE / "groups.json").write_text(json.dumps(members))
     trees = np.frombuffer(original("trees.bin"), dtype="<i2").reshape(-1, 3)
-    i, _ = sh.STRtree(a[chosen]).query(
-        sh.points(trees[:, :2] / 2), predicate="intersects"
-    )
+    i, _ = sh.STRtree(
+        np.r_[a[chosen], np.array([p for p, _ in groups], dtype=object)]
+    ).query(sh.points(trees[:, :2] / 2), predicate="intersects")
     alive = np.ones(len(trees), dtype=bool)
     alive[i] = False
     counts = place["counts"]
     counts.update(
         trees=int(alive.sum()),
         mappedTrees=int(alive[: counts["mappedTrees"]].sum()),
-        blocks=report["fallback"],
+        blocks=report["fallback"] + len(groups),
         sections=len(scene["parts"]),
     )
     counts["drawn"] += len(chosen)
@@ -260,11 +271,13 @@ def main():
     report["all_rows"] = sum(
         len(scene[key]) for key in ("buildings", "parts", "models", "stadiums")
     ) + len(sites["sites"])
-    if not report["drawn_with_blocks"] <= report["all_rows"] <= MAX_ROWS:
+    if counts["drawn"] != MAX_DRAWN:
         raise ValueError("City exceeds its building budget")
     # The original number of individual houses across all grouped blocks no
     # longer applies. The scene has no per-block record of that number.
     del counts["joined"]
+    report["individuals"] = counts["drawn"]
+    report["blocks"] = counts["blocks"]
     report["trees_removed"] = len(trees) - counts["trees"]
     sample = {}
     for name, xy in [
@@ -310,15 +323,16 @@ def main():
         old_data = (CITY / name).read_bytes()
         if name.endswith(".json"):
             old_data = old_data.replace(b"\r\n", b"\n")
-        if old_data not in (
-            original(name),
-            data,
-        ) and old_data != subprocess.check_output(
-            [
-                "git",
-                "show",
-                f"676e605d22dfed23b97f4b488f38207b7eed3cba:{CITY.as_posix()}/{name}",
-            ]
+        known = (
+            "57d81a43c1e47b74c352852f349a5f8f17b1cf57",
+            "676e605d22dfed23b97f4b488f38207b7eed3cba",
+        )
+        if old_data not in (data, original(name)) and not any(
+            old_data
+            == subprocess.check_output(
+                ["git", "show", f"{commit}:{CITY.as_posix()}/{name}"]
+            )
+            for commit in known
         ):
             raise ValueError(
                 f"{name} has changed since the pinned build. Review it before replacing it."

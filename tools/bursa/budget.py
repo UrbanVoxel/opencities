@@ -5,9 +5,11 @@ import shapely as sh
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import breadth_first_order, maximum_flow
 
-# Count even extra sections on one building, the stadium and the fenced site.
-# Leave room for small subsequent edits below the 44,200 limit.
-MAX_ROWS = 44150
+from grouping import clusters, terrain
+
+# Reproduce the original compact selection before filling the individual limit.
+COMPACT_ROWS = 44150
+MAX_DRAWN = 44200
 
 
 def choose(houses, blocks, house_edge, block_edge, budget):
@@ -83,7 +85,9 @@ def focus(scene, place, road_facts):
     }
 
 
-def allocate(scene, place, sites, road_facts, mesh, chosen, shapes, blocks, i, j):
+def allocate(
+    scene, place, sites, road_facts, mesh, chosen, shapes, blocks, i, j, barriers, curbs
+):
     fixed = (
         scene["joinedFrom"]
         + len(scene["parts"])
@@ -91,7 +95,7 @@ def allocate(scene, place, sites, road_facts, mesh, chosen, shapes, blocks, i, j
         + len(scene["stadiums"])
         + len(sites["sites"])
     )
-    budget = MAX_ROWS - fixed
+    budget = COMPACT_ROWS - fixed
     polys = shapes[chosen]
     area = sh.area(polys)
     block_area = sh.area(blocks)
@@ -129,8 +133,45 @@ def allocate(scene, place, sites, road_facts, mesh, chosen, shapes, blocks, i, j
         raise ValueError("Protected building was lost")
     if (np.isin(i, retained) & np.isin(j, selected)).any():
         raise ValueError("Block and building occupy the same ground")
+    # Every surviving pitch gets an individual roof. Group the remaining
+    # low houses first, then spend the last slots on isolated footprints.
+    seed = len(selected)
+    selected = np.union1d(selected, np.flatnonzero(pitched))
+    pending = np.setdiff1d(np.arange(len(polys)), selected)
+    free = MAX_DRAWN - place["counts"]["drawn"] - len(selected)
+    if free < 0:
+        raise ValueError("Insufficient space for every pitched roof")
+    groups, single = clusters(
+        polys[pending],
+        high[pending],
+        np.array([mesh[chosen[k]][0][:4] for k in pending]),
+        terrain(polys[pending], scene["hills"]),
+        np.r_[barriers, polys[selected]],
+        curbs,
+    )
+    grouped = [(p, [chosen[pending[k]] for k in members]) for p, members in groups]
+    spare = pending[single]
+    allowed = np.ones(len(blocks), bool)
+    allowed[i[np.isin(j, selected)]] = False
+    hulls = np.array([p for p, _ in grouped], dtype=object)
+    x, y = sh.STRtree(blocks).query(hulls, predicate="intersects")
+    allowed[y[sh.area(sh.intersection(hulls[x], blocks[y])) > 0.01]] = False
+    covered = np.zeros(len(polys), bool)
+    covered[j[allowed[i]]] = True
+    extra = spare[
+        np.argsort(-(score[spare] + 100 * (~covered[spare])), kind="stable")[:free]
+    ]
+    selected = np.sort(np.r_[selected, extra])
+    allowed[i[np.isin(j, extra)]] = False
+    retained = np.flatnonzero(allowed)
+    if len(extra) != free:
+        raise ValueError("Not enough isolated houses to fill the budget")
     stats = dict(
-        row_budget=MAX_ROWS,
+        individual_limit=MAX_DRAWN,
+        added_individuals=len(selected) - seed,
+        grouped_houses=sum(len(m) for _, m in grouped),
+        model_blocks=len(grouped),
+        block_m2=round(sh.area(hulls).sum()),
         fixed_rows=fixed,
         focus=counts,
         cells_150m=len(first),
@@ -141,4 +182,4 @@ def allocate(scene, place, sites, road_facts, mesh, chosen, shapes, blocks, i, j
         pitched_retained=int(pitched[selected].sum()),
         proxy_m2=round(block_area[retained].sum()),
     )
-    return [chosen[k] for k in selected], retained, stats
+    return [chosen[k] for k in selected], retained, grouped, stats

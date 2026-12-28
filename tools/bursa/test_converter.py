@@ -11,13 +11,15 @@ from build import (
     CACHE,
     clear_blocks,
     original,
+    overlaps,
     part,
     polygon,
     trim_curbs,
     winners,
 )
 from extract import pigment, roof_type, walls
-from budget import MAX_ROWS, choose, focus
+from budget import MAX_DRAWN, choose, focus
+from grouping import clusters, terrain
 
 
 class ConverterTest(unittest.TestCase):
@@ -45,27 +47,50 @@ class ConverterTest(unittest.TestCase):
         a, b = choose([2, 2, 2], [], np.array([], int), np.array([], int), 2)
         self.assertEqual((list(a), list(b)), ([0, 1], []))
 
-    def test_total_includes_every_block_and_extra_section(self):
+    def test_grouping_respects_barriers_tiles_slope_and_heights(self):
+        pair = np.array([sh.box(0, 0, 10, 10), sh.box(12, 0, 22, 10)])
+
+        def test(height=7, tile=1, level=0, barrier=None, road=None):
+            groups, single = clusters(
+                pair,
+                np.array([7, height]),
+                np.array([1, tile]),
+                np.array([0, level]),
+                np.array([barrier], object),
+                np.array([road], object),
+            )
+            return len(groups), len(single)
+
+        self.assertEqual(test(), (1, 0))
+        for case in (
+            dict(height=13),
+            dict(tile=2),
+            dict(level=6),
+            dict(barrier=sh.box(10, 1, 11, 2)),
+            dict(road=sh.box(10, 0, 12, 10)),
+        ):
+            self.assertEqual(test(**case), (0, 2))
+        self.assertEqual(test(road=sh.box(0, 0, 0.5, 10)), (1, 0))
+        ground = terrain(pair, {"half": 20, "across": 2, "steps": [0, 400, -400, 400]})
+        np.testing.assert_allclose(ground, [25, 37])
+
+    def test_individuals_and_blocks_counted_separately(self):
         place = json.loads((CITY / "place.json").read_bytes())
         scene = json.loads((CITY / "scene.json").read_bytes())
-        sites = json.loads((CITY / "sites.json").read_bytes())
-        total = sum(
-            len(scene[k]) for k in ("buildings", "parts", "models", "stadiums")
-        ) + len(sites["sites"])
         ids = (
             [b[0] for b in scene["buildings"]]
             + [p[9] for p in scene["parts"]]
             + [m["id"] for m in scene["models"]]
         )
-        self.assertLessEqual(total, MAX_ROWS)
-        self.assertLess(total, 44200)
+        self.assertEqual(place["counts"]["drawn"], MAX_DRAWN)
         self.assertTrue(all(ids))
         self.assertEqual(
             len(set(ids)) + len(scene["stadiums"]),
             place["counts"]["drawn"] + place["counts"]["blocks"],
         )
         self.assertEqual(
-            len([k for k in ids if k.startswith("o")]), place["counts"]["blocks"]
+            sum(k.startswith("o") or (k.startswith("m") and k[4] == "9") for k in ids),
+            place["counts"]["blocks"],
         )
         self.assertEqual(len(scene["parts"]), place["counts"]["sections"])
         self.assertTrue({p["id"] for p in place["landmarks"]}.issubset(ids))
@@ -132,7 +157,7 @@ class ConverterTest(unittest.TestCase):
         self.assertEqual(scene["parts"][: len(base["parts"])], base["parts"])
         parts = scene["parts"][len(base["parts"]) :]
         self.assertGreater(len(parts), 30000)
-        self.assertGreater(sum(bool(p[2]) for p in parts), 15000)
+        self.assertEqual(sum(bool(p[2]) for p in parts), 17039)
         self.assertEqual(len({p[9] for p in parts}), len(parts))
         native = [p for p in parts if p[9].startswith("m")]
         polys = np.array([polygon(p[10:]) for p in native])
@@ -149,6 +174,32 @@ class ConverterTest(unittest.TestCase):
             roads.query(np.r_[blocks, polys], predicate="intersects").size, 0
         )
         stats = json.loads((CACHE / "results.json").read_bytes())
+        members = json.loads((CACHE / "groups.json").read_bytes())
+        self.assertEqual({p[9] for p in native if p[9][4] == "9"}, set(members))
+        self.assertTrue(all(2 <= len(group) <= 8 for group in members.values()))
+        used = [k for group in members.values() for k in group]
+        self.assertEqual(len(used), len(set(used)))
+        self.assertEqual(len(used), stats["grouped_houses"])
+        self.assertGreaterEqual(len(used), 21454)
+        grouped = np.array([p[9] in members for p in native])
+        hulls = polys[grouped]
+        self.assertTrue(sh.is_valid(hulls).all())
+        i, j, _ = overlaps(hulls, hulls)
+        self.assertTrue((i == j).all())
+        wet = sh.make_valid([polygon(w) for w in scene["water"]])
+        self.assertEqual(
+            len(overlaps(hulls, np.r_[polys[~grouped], blocks, wet])[0]), 0
+        )
+        self.assertEqual(stats["pitched_available"], stats["pitched_retained"])
+        for k, group in members.items():
+            self.assertTrue(all(t[:4] == k[:4] and mesh[t][3] == 0 for t in group))
+        native = [p for p in native if p[9] not in members]
+        self.assertFalse(set(used).intersection(p[9] for p in native))
+        self.assertEqual(
+            len(native),
+            MAX_DRAWN - json.loads(original("place.json"))["counts"]["drawn"],
+        )
+        polys = np.array([polygon(p[10:]) for p in native])
         self.assertEqual(sum(p[0] >= 30 for p in native), stats["tall_available"])
         centers = sh.centroid(polys)
         self.assertEqual(
@@ -167,7 +218,11 @@ class ConverterTest(unittest.TestCase):
         for p in parts:
             if not p[9].startswith("m"):
                 continue
-            r = mesh[p[9]]
+            if p[9] in members:
+                rows = [mesh[k] for k in members[p[9]]]
+                r = sorted(rows, key=lambda r: (r[1], r[0]))[len(rows) // 2]
+            else:
+                r = mesh[p[9]]
             self.assertLessEqual(abs(p[0] / 2 - r[1] - r[2]), 0.251)
             self.assertLessEqual(abs(p[3] / 2 - r[2]), 0.251)
             self.assertEqual(p[6:8], r[5:7])

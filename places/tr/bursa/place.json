@@ -106,15 +106,15 @@
   "private": ["w1551692391"],
   "counts": {
     "mapped": 15199,
-    "drawn": 40416,
+    "drawn": 44200,
     "recorded": 869,
     "floors": 455,
-    "guessed": 39092,
-    "sections": 30991,
+    "guessed": 42876,
+    "sections": 42755,
     "bridges": 514,
-    "trees": 50834,
+    "trees": 50822,
     "mappedTrees": 572,
-    "blocks": 3715
+    "blocks": 15256
   },
   "relief": 1225,
   "built": "2026-12-28",

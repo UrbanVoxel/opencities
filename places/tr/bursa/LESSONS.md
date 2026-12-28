@@ -4,7 +4,7 @@ The ordinary city covers the central districts. The opening view faces Ulu Cami,
 
 ## Converting the local model
 
-At the full 6,200 m reach, count grouped Overture blocks as well as individual buildings. Reserve room for each separate section, the four models, the stadium and the construction site. The compact build has 44,131 buildings and blocks, or 44,150 entries with this extra allowance. Run `node tools/bursa/check-picks.mjs` to check the selection targets after packing the scene into squares.
+At the full 6,200 m reach, count 44,200 individual buildings separately from the 15,256 joined blocks. Keep pitched roofs individual. Joining nearby flat houses first leaves individual slots for isolated houses that would otherwise disappear. The 7,980 model blocks each have one colored section, while the other 7,276 use the original Overture block outlines. Run `node tools/bursa/check-picks.mjs` to check the selection targets after packing the scene into squares.
 
 Some Overture groups span a road or overlap a mapped building even when the individual houses originally passed the builder's checks. Screen the joined outlines again before choosing which groups to keep. Check the five tour stops and the streets around Prestij Park on both the full and the compact version. Measure opening time with the normal speed test and again with `FIRST=1`.
 
