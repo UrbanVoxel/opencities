@@ -27,6 +27,7 @@ import { type Invited, invitedTo, joinRoom } from "@/lib/live";
 import { wayTo } from "@/lib/roaming";
 
 const Explore = dynamic(() => import("./explore").then((m) => m.Explore), { ssr: false });
+const BursaModel = dynamic(() => import("./bursa-model").then(m => m.BursaModel), { ssr: false });
 const World = dynamic(() => import("./world").then((m) => m.World), { ssr: false });
 const Celebrate = dynamic(() => import("./celebrate").then((m) => m.Celebrate), { ssr: false });
 /** Pages with their own address, so people can share them. */
@@ -476,6 +477,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
           </button>
           {/* Hidden rather than removed, so the tour keeps its place. */}
+          {id === "tr/bursa" && city.current?.place.id === id && state === "ready" && !world && !walk && !photo && <BursaModel city={city.current} />}
           <div hidden={photo}>
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
